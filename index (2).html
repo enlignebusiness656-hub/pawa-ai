@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>PAWA AI Football</title>
+<meta name="claude:search" content="Application de pronostics football en français avec les matchs du jour et à venir de sept compétitions : cinq grands championnats européens, la Ligue des champions et la MLS. Pour chaque match, le moteur affiche directement le marché recommandé, sa probabilité et sa cote juste, détecte la valeur face à la cote saisie, et permet de bâtir un coupon dont l'historique est noté automatiquement avec les résultats. Interface sombre bleu nuit, vert menthe et jaune, comme une app de paris sportifs.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Concept : app de paris sportifs sombre, fond bleu nuit, vert menthe pour le moteur, jaune pour la valeur, chiffres en mono */
+:root{
+  --bg:#060d1a; --surface:#0b1527; --surface-2:#111e35; --fg:#eaf1f8; --muted:#8a9bb3;
+  --line:#1c2c47; --mint:#3ddc97; --on-mint:#04170e; --gold:#f5e12a; --on-gold:#1a1700; --loss:#ef6a5c; --draw:#7b8aa3;
+  --display:'Barlow Condensed','Arial Narrow',Impact,sans-serif;
+  --body:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-block:0 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0;text-wrap:balance}
+.head{display:flex;align-items:center;gap:12px;padding-block:16px;max-width:760px;margin:0 auto}
+.logo{width:48px;height:48px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.head h1{font-size:clamp(30px,8vw,40px);line-height:.95;font-weight:800}
+.head h1 span{color:var(--mint)}
+.head small{display:block;font:500 12px var(--mono);letter-spacing:.35em;color:var(--muted);text-transform:uppercase}
+.tick{border-block:1px solid var(--line);background:var(--surface);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:8px max(16px,env(safe-area-inset-left,0px));font:500 12.5px var(--mono);color:var(--muted);display:flex;gap:10px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mint);flex:none}
+main{display:flex;flex-direction:column;gap:18px;padding-top:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:22px;font-weight:700;margin-bottom:12px}
+.cap{font:700 12.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mint)}
+.banner{background:#2a2406;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:10px 12px;font-size:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{font:600 14px var(--body);border:1px solid var(--line);background:var(--surface-2);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--mint);color:var(--on-mint);border-color:var(--mint)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cal{position:relative;display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;scroll-snap-type:x proximity}
+.cal .chip{flex:none;text-align:center;line-height:1.25;scroll-snap-align:start}
+.cal .chip small{display:block;font:500 11px var(--mono);opacity:.85}
+.cal .chip.today{border-color:var(--gold)}
+.list li.dh{display:block;border:0;background:none;padding:6px 0 0;font:700 15px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.day{font:700 17px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.day:first-child{margin-top:0}
+.mc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);margin-bottom:12px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.value{font:700 13px var(--mono);background:var(--gold);color:var(--on-gold);padding:4px 9px;border-radius:6px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px;text-align:center}
+.vs .tn{font:800 clamp(20px,6vw,28px)/1.05 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.vs .xg{font:700 clamp(18px,5vw,24px) var(--mono);font-variant-numeric:tabular-nums}
+.vs .xgl{font:500 11px var(--mono);color:var(--muted)}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:12px}
+.bar .h{background:var(--mint)}.bar .d{background:var(--draw)}.bar .a{background:var(--gold)}
+.barlbl{display:flex;justify-content:space-between;gap:8px;font:600 13px var(--mono);margin-top:5px;font-variant-numeric:tabular-nums}
+.barlbl .h{color:var(--mint)}.barlbl .d{color:var(--muted)}.barlbl .a{color:var(--gold)}
+.ref{font:500 12px var(--mono);color:var(--muted);margin-top:6px}
+.pick{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface)}
+.pick .big{font:800 clamp(24px,7vw,32px)/1.05 var(--display);text-transform:uppercase;margin:4px 0}
+.pick .meta{font:500 13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.pick .meta b{color:var(--fg)}
+.row{display:flex;gap:10px;align-items:flex-end;margin-top:10px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+input,select{font:500 16px var(--mono);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input[type=text]{font:700 18px var(--body)}
+select{font-family:var(--body)}
+.oin{width:110px}
+.vline{font:600 13px var(--mono);color:var(--muted);min-height:20px;margin-top:6px}
+.vline.good{color:var(--mint)}
+.vline.bad{color:var(--loss)}
+.mhead .ok,.mhead .ko{font:800 15px var(--mono);letter-spacing:.04em}
+.btn{font:800 20px var(--display);letter-spacing:.05em;text-transform:uppercase;background:var(--mint);color:var(--on-mint);border:0;border-radius:10px;padding:11px 18px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--mint);border:1.5px solid var(--mint)}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn.full{width:100%;margin-top:12px}
+.mini{font:600 13px var(--body);border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:6px;padding:5px 10px;cursor:pointer}
+details.more{margin-top:10px}
+details.more summary,details.sec summary{cursor:pointer;color:var(--muted);font-weight:600}
+.mk{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mk li{display:flex;justify-content:space-between;gap:10px;font:500 13px var(--mono);border-bottom:1px solid var(--line);padding-bottom:6px}
+.mk li span:first-child{font-family:var(--body);font-weight:500}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.list li{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.list .m{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.list .p{font:500 13px var(--mono);color:var(--muted)}
+.sum{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font:500 14px var(--mono);color:var(--muted)}
+.sum b{color:var(--fg)}.sum .warn{color:var(--gold)}
+.ok{color:var(--mint);font-weight:700}.ko{color:var(--loss);font-weight:700}.wait{color:var(--muted)}
+.stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font:600 14px var(--mono);color:var(--muted)}
+.stats b{font:800 24px var(--display);color:var(--fg);margin-right:4px}
+.empty{color:var(--muted);margin:0}
+.res{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;font:500 14px var(--body);padding:5px 0;border-bottom:1px solid var(--line)}
+.res span:first-child{text-align:right}.res b{font:700 14px var(--mono)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.team{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.team h3{font-size:14px;color:var(--muted);letter-spacing:.12em;margin-bottom:8px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.odds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bottom .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:stretch}
+.bottom .cnt{font:700 12px var(--mono);color:var(--muted);text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:flex;flex-direction:column;justify-content:center}
+.bottom .cnt b{font:800 22px var(--display);color:var(--mint)}
+.bottom button{flex:1;font:800 22px var(--display);letter-spacing:.04em;text-transform:uppercase;background:var(--mint);color:var(--on-mint);border:0;border-radius:10px;padding:12px;cursor:pointer}
+footer{margin-top:8px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:640px){
+  .teams{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .odds{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#3ddc97" stroke-width="2"/><polygon points="15,9 20,12.5 18,18.5 12,18.5 10,12.5" fill="#3ddc97"/><circle cx="25" cy="5" r="2.5" fill="#f5e12a"/></svg></div>
+    <div><h1>PAWA <span>AI</span></h1><small>Football</small></div>
+  </div>
+</div>
+<div class="tick"><span class="dot"></span><span id="fresh">DONNÉES</span></div>
+
+<div class="wrap"><main>
+
+<div class="banner" id="stale" hidden></div>
+
+<section class="card" aria-labelledby="t-m">
+  <h2 id="t-m">Matchs et calendrier</h2>
+  <div class="cal" id="cal" role="group" aria-label="Calendrier des matchs"></div>
+  <div class="filters"><div class="field" style="width:200px"><label for="pickd">Choisir une date</label><input id="pickd" type="date"></div><button class="chip" id="today" aria-pressed="true">Aujourd'hui</button><button class="chip" id="prevd" aria-label="Jour précédent">◀ Précédent</button><button class="chip" id="nextd" aria-label="Jour suivant">Suivant ▶</button></div>
+  <div class="filters" id="filters" role="group" aria-label="Championnats"></div>
+  <div class="filters">
+    <div class="field" style="width:200px"><label for="sort">Trier par</label>
+      <select id="sort"><option value="time">Heure du match</option><option value="prob">Probabilité du marché</option></select></div>
+  </div>
+  <div id="matches"></div>
+  <p class="hint">Estimation à partir des points par match de chaque équipe au classement. Les cotes se saisissent sur chaque match pour voir si elles ont de la valeur.</p>
+</section>
+
+<section class="card" id="coupon" aria-labelledby="t-coupon">
+  <h2 id="t-coupon">Mon coupon</h2>
+  <ul class="list" id="cl"></ul>
+  <div class="sum" id="cs"></div>
+  <button class="btn ghost full" id="cvalid" hidden>Enregistrer le coupon dans l'historique</button>
+</section>
+
+<section class="card" aria-labelledby="t-hist">
+  <h2 id="t-hist">Historique</h2>
+  <div class="filters"><div class="field" style="width:200px"><label for="hdate">Filtrer par date</label><input id="hdate" type="date"></div><button class="chip" id="hall" aria-pressed="true">Toutes les dates</button></div>
+  <div class="stats" id="stats"></div>
+  <ul class="list" id="hist"></ul>
+  <button class="btn ghost full" id="clear" hidden>Vider l'historique</button>
+  <p class="hint">Les coupons sont notés automatiquement dès que les résultats des matchs figurent dans les données. Sinon, tu peux marquer le résultat toi-même.</p>
+</section>
+
+<section class="card" aria-labelledby="t-bil">
+  <h2 id="t-bil">Bilan du moteur</h2>
+  <div class="stats" id="bstats"></div>
+  <ul class="list" id="blist"></ul>
+  <p class="hint">Chaque marché recommandé est figé avant le match, pour que le bilan reste honnête. Les scores s'ajoutent à chaque mise à jour des données.</p>
+</section>
+
+<section class="card">
+  <details class="sec">
+    <summary>Résultats récents</summary>
+    <div id="results" style="margin-top:10px"></div>
+  </details>
+</section>
+
+<section class="card">
+  <details class="sec">
+    <summary>Analyse manuelle d'un autre match</summary>
+    <div style="margin-top:12px">
+      <div class="teams">
+        <div class="team"><h3>Domicile</h3>
+          <div class="field"><label for="hn">Équipe</label><input id="hn" type="text" value="Équipe A" maxlength="30"></div>
+          <div class="row2">
+            <div class="field"><label for="hgf">Buts marqués / match</label><input id="hgf" type="number" step="0.05" min="0" max="6" value="1.8"></div>
+            <div class="field"><label for="hga">Buts encaissés / match</label><input id="hga" type="number" step="0.05" min="0" max="6" value="0.9"></div>
+          </div>
+          <div class="field" style="margin-top:10px"><label for="hf">Points sur 5 matchs (0 à 15)</label><input id="hf" type="number" step="1" min="0" max="15" value="11"></div>
+        </div>
+        <div class="team"><h3>Extérieur</h3>
+          <div class="field"><label for="an">Équipe</label><input id="an" type="text" value="Équipe B" maxlength="30"></div>
+          <div class="row2">
+            <div class="field"><label for="agf">Buts marqués / match</label><input id="agf" type="number" step="0.05" min="0" max="6" value="1.1"></div>
+            <div class="field"><label for="aga">Buts encaissés / match</label><input id="aga" type="number" step="0.05" min="0" max="6" value="1.5"></div>
+          </div>
+          <div class="field" style="margin-top:10px"><label for="af">Points sur 5 matchs (0 à 15)</label><input id="af" type="number" step="1" min="0" max="15" value="6"></div>
+        </div>
+      </div>
+      <div class="opts">
+        <div class="field"><label for="lg">Moyenne de buts par équipe</label><input id="lg" type="number" step="0.05" min="0.5" max="3" value="1.35"></div>
+        <div class="field"><label for="ha">Avantage du terrain</label>
+          <select id="ha"><option value="1">Aucun</option><option value="1.08">Faible</option><option value="1.15" selected>Normal</option><option value="1.25">Fort</option></select></div>
+        <div class="field"><label for="fw">Poids de la forme</label>
+          <select id="fw"><option value="0">Ignorer</option><option value="0.08" selected>Modéré</option><option value="0.16">Fort</option></select></div>
+      </div>
+      <button class="btn full" id="calc">Voir le marché recommandé</button>
+      <div id="manual" style="margin-top:12px"></div>
+    </div>
+  </details>
+</section>
+
+<footer>PAWA AI Football fournit des estimations statistiques (modèle de Poisson). Aucun résultat n'est garanti et le moteur ne bat pas les bookmakers à coup sûr. Les paris comportent des risques : réservé aux adultes, joue avec modération. Coupon et historique sont gardés uniquement dans ce navigateur.</footer>
+</main></div>
+
+<div class="bottom"><div class="in">
+  <div class="cnt"><b id="bc">0</b>sélections</div>
+  <button id="gocoupon">Mon coupon</button>
+</div></div>
+
+<script>
+(function(){
+ function start(D){
+  var $=function(id){return document.getElementById(id)};
+
+  /* ===== Données (mises à jour sur demande) ===== */
+  var DATA_DATE='2026-12-31T05:00:00Z';
+  var LG={
+    epl:{n:'Premier League',g:1.4,t:{ARS:['Arsenal',37,16],MCI:['Man City',31,16],BRI:['Brighton',30,16],LFC:['Liverpool',29,16],LEE:['Leeds',27,16],BRE:['Brentford',25,16],NEW:['Newcastle',25,16],HUL:['Hull City',24,16],CFC:['Chelsea',23,15],BOU:['Bournemouth',23,16],AVL:['Aston Villa',22,15],TOT:['Tottenham',20,16],NFO:['Nottm Forest',18,16],EVE:['Everton',18,16],COV:['Coventry',16,16],SUN:['Sunderland',14,16],FUL:['Fulham',13,16],CRY:['Crystal Palace',12,16],IPS:['Ipswich',12,16],MUN:['Man United',11,16]}},
+    liga:{n:'La Liga',g:1.3,t:{BAR:['Barcelone',51,18],RMA:['Real Madrid',43,18],ATM:['Atlético',38,18],BET:['Betis',31,16],SEV:['Séville',29,17],VIL:['Villarreal',27,17],RSO:['Real Sociedad',25,18],ATH:['Athletic Bilbao',24,16],ALA:['Alavés',24,17],ESP:['Espanyol',21,17],RVC:['Rayo Vallecano',21,17],RAC:['Racing Santander',21,17],DEP:['Deportivo',19,17],OSA:['Osasuna',19,17],VCF:['Valence',17,17],GET:['Getafe',16,17],RCC:['Celta Vigo',14,17],LEV:['Levante',13,17],ELC:['Elche',12,17],MCF:['Málaga',5,17]}},
+    l1:{n:'Ligue 1',g:1.4,t:{PSG:['Paris SG',35,14],OLM:['Marseille',26,14],PAR:['Paris FC',24,14],OL:['Lyon',23,14],ASM:['Monaco',23,14],REN:['Rennes',23,14],LIL:['Lille',22,14],FCL:['Lorient',22,14],STB:['Brest',21,14],RCL:['Lens',20,14],NIC:['Nice',20,14],TFC:['Toulouse',18,14],MAN:['Le Mans',15,14],EST:['Troyes',14,14],RCS:['Strasbourg',13,14],AUX:['Auxerre',13,14],ANG:['Angers',11,14],HAC:['Le Havre',8,14]}},
+    sa:{n:'Serie A',g:1.35,t:{LAZ:['Lazio',42,16],INT:['Inter',37,16],ACM:['Milan AC',35,16],ROM:['Roma',33,16],COM:['Côme',33,16],JUV:['Juventus',27,16],FRO:['Frosinone',27,16],BFC:['Bologne',25,16],ATA:['Atalanta',23,16],NAP:['Naples',21,16],TOR:['Torino',19,16],MON:['Monza',19,16],CAG:['Cagliari',17,16],GEN:['Gênes',17,16],SAS:['Sassuolo',15,16],LEC:['Lecce',13,16],FIO:['Fiorentina',12,16],UDI:['Udinese',12,16],VEN:['Venise',11,16],PAR:['Parme',11,16]}},
+    bl:{n:'Bundesliga',g:1.6,t:{LEV:['Leverkusen',31,14],SCF:['Fribourg',30,14],BVB:['Dortmund',30,14],BMU:['Bayern',29,14],RBL:['Leipzig',25,14],FCA:['Augsbourg',21,14],SVE:['Elversberg',20,14],SGE:['Francfort',20,14],TSG:['Hoffenheim',19,14],SVW:['Brême',19,14],KOE:['Cologne',17,14],M05:['Mayence',17,14],VFB:['Stuttgart',17,14],HSV:['Hambourg',17,14],PAD:['Paderborn',13,14],SCH:['Schalke',13,14],UNI:['Union Berlin',7,14],BMG:['Gladbach',6,14]}},
+    cl:{n:'Ligue des champions',g:1.45,t:{RMA:['Real Madrid',18,6],BAR:['Barcelone',15,6],PSG:['Paris SG',14,6],COM:['Côme',13,6],BET:['Betis',13,6],BVB:['Dortmund',13,6],LFC:['Liverpool',12,6],SPO:['Sporting',11,6],ARS:['Arsenal',11,6],AVL:['Aston Villa',10,6],MCI:['Man City',10,6],GAL:['Galatasaray',10,6],INT:['Inter',9,6],FCP:['Porto',9,6],BRU:['Bruges',9,6],VIL:['Villarreal',9,6],FEN:['Fenerbahçe',9,6],BMU:['Bayern',8,6],ATM:['Atlético',8,6],MUN:['Man United',8,6],SHA:['Chakhtar',7,6],ASK:['LASK Linz',7,6],VFB:['Stuttgart',7,6],VIK:['Viking',7,6],NAP:['Naples',7,6],RBL:['Leipzig',7,6],LIL:['Lille',7,6],BOG:['Bodø/Glimt',7,6],ROM:['Roma',6,6],RCL:['Lens',6,6],PSV:['PSV',5,6],SLA:['Slavia Prague',4,6],AEK:['AEK Athènes',4,6],FEY:['Feyenoord',3,6],SBH:['Sabah',3,6],SLO:['Slovan Bratislava',0,6]}},
+    mls:{n:'MLS',g:1.5,t:{NSH:['Nashville',77,34],VAN:['Vancouver',64,34],MIA:['Inter Miami',60,34],NE:['New England',58,34],DAL:['FC Dallas',58,34],CHI:['Chicago Fire',55,34],STL:['Saint Louis',54,34],SJ:['San Jose',52,34],HOU:['Houston',51,34],PHI:['Philadelphie',50,34],POR:['Portland',46,34],ORL:['Orlando',46,34],CIN:['Cincinnati',46,34],LA:['LA Galaxy',44,34],COL:['Colorado',43,34],NYC:['New York City',42,34],TOR:['Toronto',39,34],ATX:['Austin',34,34],ATL:['Atlanta',33,34],SKC:['Sporting KC',26,34]}}
+  };
+  // [championnat, début UTC, domicile, extérieur, réf. fournisseur 1 / N / 2 en %]
+  var F=[
+    ['epl','2026-12-21T20:00:00Z','CFC','AVL',45.3,25.2,29.5],
+    ['liga','2026-12-21T20:00:00Z','ATH','BET',50.1,24.7,25.2],
+    ['epl','2026-12-26T12:30:00Z','AVL','LEE',41.7,27.4,30.9],
+    ['epl','2026-12-26T15:00:00Z','EVE','SUN',51.8,26.9,21.3],
+    ['epl','2026-12-26T15:00:00Z','FUL','BRI',24.6,25.8,49.6],
+    ['epl','2026-12-26T15:00:00Z','IPS','BRE',21.5,23.1,55.4],
+    ['epl','2026-12-26T15:00:00Z','TOT','BOU',43.4,26.7,29.9],
+    ['epl','2026-12-26T17:30:00Z','HUL','LFC',16.9,20.7,62.4],
+    ['epl','2026-12-26T20:00:00Z','NEW','MCI',24.5,23.5,52],
+    ['epl','2026-12-27T14:00:00Z','COV','CFC',20.5,22.4,57.1],
+    ['epl','2026-12-27T16:30:00Z','MUN','NFO',44.5,26.1,29.4],
+    ['epl','2026-12-27T19:00:00Z','CRY','ARS',12.3,17.9,69.8],
+    ['epl','2026-12-29T19:30:00Z','HUL','LEE',19.9,26.2,53.9],
+    ['epl','2026-12-29T19:30:00Z','TOT','BRI',null,null,null],
+    ['epl','2026-12-29T20:15:00Z','EVE','MCI',null,null,null],
+    ['liga','2027-01-04T20:00:00Z','BET','ALA',57.2,22.7,20.1],
+    ['epl','2026-12-30T19:30:00Z','COV','BRE',24.8,24.4,50.8],
+    ['epl','2026-12-30T19:30:00Z','CRY','BOU',26.2,25.4,48.4],
+    ['epl','2026-12-30T19:30:00Z','FUL','ARS',15.2,20.6,64.2],
+    ['epl','2026-12-30T19:30:00Z','MUN','SUN',58.9,22.5,18.6],
+    ['epl','2026-12-30T19:30:00Z','NEW','NFO',null,null,null],
+    ['epl','2026-12-30T20:15:00Z','AVL','LFC',null,null,null],
+    ['epl','2026-12-30T20:15:00Z','IPS','CFC',null,null,null],
+    ['epl','2027-01-01T20:00:00Z','LEE','EVE',53.2,26.2,20.6],
+    ['epl','2027-01-02T12:30:00Z','BRI','MUN',57.1,22.4,20.5],
+    ['epl','2027-01-02T15:00:00Z','ARS','IPS',81.4,12,6.6],
+    ['epl','2027-01-02T15:00:00Z','BRE','CRY',null,null,null],
+    ['epl','2027-01-02T15:00:00Z','LFC','COV',null,null,null],
+    ['epl','2027-01-02T15:00:00Z','NFO','FUL',null,null,null],
+    ['epl','2027-01-02T15:00:00Z','SUN','HUL',null,null,null],
+    ['epl','2027-01-02T17:30:00Z','BOU','AVL',41.2,25.8,33],
+    ['epl','2027-01-03T14:00:00Z','CFC','NEW',54.2,23.2,22.6],
+    ['epl','2027-01-03T16:30:00Z','MCI','TOT',56.8,22.7,20.5],
+    ['liga','2027-01-02T13:00:00Z','RVC','ATM',20.8,23.9,55.3],
+    ['liga','2027-01-02T15:15:00Z','LEV','VCF',37.1,27.9,35],
+    ['liga','2027-01-02T17:30:00Z','RSO','OSA',57,23.2,19.8],
+    ['liga','2027-01-02T20:00:00Z','ESP','BAR',8.8,12.9,78.3],
+    ['liga','2027-01-03T13:00:00Z','VIL','SEV',49.1,24.8,26.1],
+    ['liga','2027-01-03T15:15:00Z','RMA','GET',87.9,8.3,3.8],
+    ['liga','2027-01-03T17:30:00Z','MCF','ELC',36.7,26.8,36.5],
+    ['liga','2027-01-03T17:30:00Z','RAC','ATH',22.1,22.9,55],
+    ['liga','2027-01-03T20:00:00Z','RCC','DEP',51.6,26.6,21.8],
+    ['l1','2027-01-02T16:00:00Z','STB','OLM',36.1,26.8,37.1],
+    ['l1','2027-01-02T20:00:00Z','FCL','AUX',55,25.3,19.7],
+    ['l1','2027-01-02T20:00:00Z','ASM','NIC',48.6,25.5,25.9],
+    ['l1','2027-01-02T20:00:00Z','TFC','ANG',64.7,19.9,15.4],
+    ['l1','2027-01-02T20:00:00Z','EST','REN',26.3,24.7,49],
+    ['l1','2027-01-03T14:00:00Z','MAN','OL',24.2,26.4,49.4],
+    ['l1','2027-01-03T16:15:00Z','LIL','RCS',48.5,26.8,24.7],
+    ['l1','2027-01-03T16:15:00Z','PAR','HAC',71.6,17,11.4],
+    ['l1','2027-01-03T19:45:00Z','RCL','PSG',20.1,20.7,59.2],
+    ['sa','2027-01-02T11:30:00Z','CAG','GEN',34.1,31.5,34.4],
+    ['sa','2027-01-02T14:00:00Z','FIO','LAZ',30.6,25.3,44.1],
+    ['sa','2027-01-02T14:00:00Z','TOR','VEN',42.3,28,29.7],
+    ['sa','2027-01-02T17:00:00Z','ROM','FRO',70.4,15.6,14],
+    ['sa','2027-01-02T19:45:00Z','MON','ACM',19.9,24.7,55.4],
+    ['sa','2027-01-03T11:30:00Z','INT','SAS',79.3,12.4,8.3],
+    ['sa','2027-01-03T14:00:00Z','COM','LEC',74.8,15.7,9.5],
+    ['sa','2027-01-03T14:00:00Z','UDI','ATA',29,25.8,45.2],
+    ['sa','2027-01-03T17:00:00Z','PAR','NAP',12.9,18.5,68.6],
+    ['sa','2027-01-03T19:45:00Z','BFC','JUV',26.7,28.7,44.6],
+    ['bl','2027-01-08T19:30:00Z','BVB','M05',57.8,21.8,20.4],
+    ['bl','2027-01-09T14:30:00Z','VFB','FCA',52.2,21.4,26.4],
+    ['bl','2027-01-09T14:30:00Z','TSG','SVE',56.7,20.8,22.5],
+    ['bl','2027-01-09T14:30:00Z','SGE','SCH',60.1,20.7,19.2],
+    ['bl','2027-01-09T14:30:00Z','KOE','SCF',31.6,26.2,42.2],
+    ['bl','2027-01-09T14:30:00Z','PAD','RBL',19.2,19.2,61.6],
+    ['bl','2027-01-09T17:30:00Z','BMG','BMU',12.2,14.6,73.2],
+    ['bl','2027-01-10T14:30:00Z','SVW','UNI',60.6,21,18.4],
+    ['bl','2027-01-10T16:30:00Z','HSV','LEV',16.1,18.1,65.8],
+    ['cl','2027-01-19T17:45:00Z','BOG','ATM',27.6,25.1,47.3],
+    ['cl','2027-01-19T17:45:00Z','GAL','FEY',59.2,20.8,20],
+    ['cl','2027-01-19T20:00:00Z','AEK','ROM',23.2,22.3,54.5],
+    ['cl','2027-01-19T20:00:00Z','AVL','BVB',47.2,25.2,27.6],
+    ['cl','2027-01-19T20:00:00Z','INT','LFC',41.2,24.3,34.5],
+    ['cl','2027-01-19T20:00:00Z','FCP','SLA',61.9,20.7,17.4],
+    ['cl','2027-01-19T20:00:00Z','LIL','SLO',85.5,9.6,4.9],
+    ['cl','2027-01-19T20:00:00Z','RMA','ASK',87.7,7.8,4.5],
+    ['cl','2027-01-19T20:00:00Z','VFB','BRU',49.4,23.8,26.8],
+    ['cl','2027-01-20T17:45:00Z','FEN','VIL',40.8,26.2,33],
+    ['cl','2027-01-20T17:45:00Z','SBH','NAP',null,null,null],
+    ['cl','2027-01-20T20:00:00Z','COM','PSG',null,null,null],
+    ['cl','2027-01-20T20:00:00Z','MUN','BMU',null,null,null],
+    ['cl','2027-01-20T20:00:00Z','RBL','SHA',null,null,null],
+    ['cl','2027-01-20T20:00:00Z','RCL','MCI',null,null,null],
+    ['cl','2027-01-20T20:00:00Z','BET','ARS',null,null,null],
+    ['cl','2027-01-20T20:00:00Z','SPO','BAR',null,null,null],
+    ['cl','2027-01-20T20:00:00Z','VIK','PSV',null,null,null],
+    ['mls','2027-02-20T01:00:00Z','MIA','CIN',null,null,null],
+    ['mls','2027-02-20T18:00:00Z','PHI','CHI',null,null,null],
+    ['mls','2027-02-20T20:00:00Z','NSH','NYC',null,null,null],
+    ['mls','2027-02-20T22:00:00Z','POR','SJ',null,null,null],
+    ['mls','2027-02-21T00:00:00Z','ATL','TOR',null,null,null],
+    ['mls','2027-02-21T00:00:00Z','ORL','NE',null,null,null],
+    ['mls','2027-02-21T00:00:00Z','VAN','COL',null,null,null],
+    ['mls','2027-02-21T01:00:00Z','ATX','DAL',null,null,null],
+    ['mls','2027-02-21T01:00:00Z','HOU','SKC',null,null,null],
+    ['mls','2027-02-21T03:00:00Z','LA','STL',null,null,null]
+  ];
+  // [championnat, date UTC, domicile, extérieur, buts dom., buts ext.]
+  var R=[
+    ['l1','2026-12-06','EST','OL',1,2],['l1','2026-12-06','REN','STB',4,3],['l1','2026-12-06','OLM','NIC',1,0],['l1','2026-12-11','AUX','TFC',1,1],['l1','2026-12-12','PSG','PAR',2,0],['l1','2026-12-12','ANG','RCS',1,0],['l1','2026-12-12','STB','EST',0,1],['l1','2026-12-12','HAC','MAN',2,0],['l1','2026-12-12','NIC','RCL',1,2],['l1','2026-12-13','FCL','LIL',2,0],['l1','2026-12-13','REN','ASM',4,2],['l1','2026-12-13','OL','OLM',1,2],
+    ['bl','2026-12-13','M05','SCF',1,4],['bl','2026-12-13','TSG','BMU',3,1],['bl','2026-12-13','SVW','LEV',0,3],
+    ['epl','2026-12-14','HUL','TOT',2,0],['liga','2026-12-14','ESP','RCC',1,1],
+    ['epl','2026-12-19','BRE','NEW',1,4],['epl','2026-12-19','BOU','COV',1,1],['epl','2026-12-19','LEE','FUL',3,0],['epl','2026-12-19','MCI','HUL',2,1],['epl','2026-12-19','LFC','TOT',2,1],
+    ['epl','2026-12-20','BRI','IPS',4,0],['epl','2026-12-20','NFO','EVE',2,1],['epl','2026-12-20','SUN','CRY',2,2],['epl','2026-12-20','ARS','MUN',3,2],
+    ['liga','2026-12-19','SEV','RAC',4,0],['liga','2026-12-19','VCF','ESP',0,2],['liga','2026-12-19','OSA','VIL',1,3],['liga','2026-12-19','BAR','RSO',3,0],
+    ['liga','2026-12-20','RVC','MCF',3,2],['liga','2026-12-20','RCC','ATM',0,2],['liga','2026-12-20','ALA','ELC',2,0],['liga','2026-12-20','GET','LEV',1,0],['liga','2026-12-20','DEP','RMA',0,3],
+    ['sa','2026-12-18','FRO','LAZ',2,6],['sa','2026-12-18','LEC','INT',1,5],['sa','2026-12-19','SAS','PAR',4,1],['sa','2026-12-19','ACM','COM',1,1],['sa','2026-12-19','ROM','JUV',0,3],
+    ['sa','2026-12-20','FIO','BFC',1,3],['sa','2026-12-20','TOR','CAG',1,0],['sa','2026-12-20','VEN','MON',1,2],['sa','2026-12-20','GEN','UDI',0,2],['sa','2026-12-20','ATA','NAP',2,2],
+    ['bl','2026-12-18','BMU','SVW',2,0],['bl','2026-12-19','LEV','SGE',4,1],['bl','2026-12-19','FCA','PAD',3,2],['bl','2026-12-19','M05','KOE',2,2],['bl','2026-12-19','SVE','HSV',1,1],['bl','2026-12-19','RBL','BVB',2,0],
+    ['bl','2026-12-20','SCF','VFB',2,1],['bl','2026-12-20','UNI','TSG',1,5],['bl','2026-12-20','SCH','BMG',2,1],
+    ['cl','2026-12-08','VIK','FEY',3,2],['cl','2026-12-08','VIL','SBH',4,2],['cl','2026-12-08','AEK','GAL',3,3],['cl','2026-12-08','ROM','SPO',0,0],['cl','2026-12-08','AVL','PSG',1,1],['cl','2026-12-08','BAR','MCI',2,1],['cl','2026-12-08','BMU','SLA',3,5],['cl','2026-12-08','MUN','RBL',1,1],['cl','2026-12-08','NAP','BRU',2,1],
+    ['cl','2026-12-09','BET','COM',0,0],['cl','2026-12-09','SLO','SHA',0,3],['cl','2026-12-09','ARS','RMA',2,4],['cl','2026-12-09','BVB','INT',2,1],['cl','2026-12-09','ASK','FEN',2,2],['cl','2026-12-09','LFC','FCP',1,2],['cl','2026-12-09','PSV','ATM',1,1],['cl','2026-12-09','RCL','BOG',4,0],['cl','2026-12-09','VFB','LIL',0,1],
+    ['epl','2026-12-21','CFC','AVL',0,2],['liga','2026-12-21','ATH','BET',2,1],['epl','2026-12-26','AVL','LEE',2,0],['epl','2026-12-26','EVE','SUN',0,2],['epl','2026-12-26','FUL','BRI',0,4],['epl','2026-12-26','IPS','BRE',0,0],['epl','2026-12-26','TOT','BOU',1,0],['epl','2026-12-26','HUL','LFC',1,1],['epl','2026-12-26','NEW','MCI',1,2],['epl','2026-12-27','COV','CFC',1,3],['epl','2026-12-27','MUN','NFO',2,0],['epl','2026-12-27','CRY','ARS',1,1],['epl','2026-12-29','HUL','LEE',0,5],['epl','2026-12-29','TOT','BRI',1,1],['epl','2026-12-29','EVE','MCI',0,0],['epl','2026-12-30','COV','BRE',1,3],['epl','2026-12-30','CRY','BOU',0,2],['epl','2026-12-30','FUL','ARS',1,2],['epl','2026-12-30','MUN','SUN',2,0],['epl','2026-12-30','NEW','NFO',2,2],['epl','2026-12-30','AVL','LFC',2,5],['epl','2026-12-30','IPS','CFC',0,4]
+  ];
+  var RES={};R.forEach(function(x){RES[x[0]+'|'+x[2]+'|'+x[3]+'|'+x[1]]=[x[4],x[5]]});
+  // Marchés recommandés figés avant les matchs : clé -> [marché, libellé, probabilité]
+  var FROZEN_AT='2026-12-22T08:45:00Z';
+  var FROZEN={"epl|CFC|AVL|2026-12-21":["by","Les deux équipes marquent",0.566],"liga|ATH|BET|2026-12-21":["o15","Plus de 1,5 buts",0.733],"epl|AVL|LEE|2026-12-26":["1N","Aston Villa ou nul",0.664],"epl|EVE|SUN|2026-12-26":["1","Victoire Everton",0.506],"epl|FUL|BRI|2026-12-26":["2","Victoire Brighton",0.507],"epl|IPS|BRE|2026-12-26":["2","Victoire Brentford",0.519],"epl|TOT|BOU|2026-12-26":["1N","Tottenham ou nul",0.676],"epl|HUL|LFC|2026-12-26":["2","Victoire Liverpool",0.518],"epl|NEW|MCI|2026-12-26":["2","Victoire Man City",0.465],"epl|COV|CFC|2026-12-27":["2","Victoire Chelsea",0.505],"epl|MUN|NFO|2026-12-27":["1N","Man United ou nul",0.664],"epl|CRY|ARS|2026-12-27":["2","Victoire Arsenal",0.585],"liga|RVC|ATM|2027-01-02":["2","Victoire Atlético",0.521],"liga|LEV|VCF|2027-01-02":["1N","Levante ou nul",0.644],"liga|RSO|OSA|2027-01-02":["1","Victoire Real Sociedad",0.521],"liga|ESP|BAR|2027-01-02":["2","Victoire Barcelone",0.695],"liga|VIL|SEV|2027-01-03":["1N","Villarreal ou nul",0.714],"liga|RMA|GET|2027-01-03":["bn","Les deux ne marquent pas",0.635],"liga|MCF|ELC|2027-01-03":["N2","Nul ou Elche",0.644],"liga|RAC|ATH|2027-01-03":["2","Victoire Athletic Bilbao",0.468],"liga|RCC|DEP|2027-01-03":["1N","Celta Vigo ou nul",0.714],"l1|STB|OLM|2027-01-02":["1N","Brest ou nul",0.626],"l1|FCL|AUX|2027-01-02":["1","Victoire Lorient",0.549],"l1|ASM|NIC|2027-01-02":["1N","Monaco ou nul",0.723],"l1|TFC|ANG|2027-01-02":["1","Victoire Toulouse",0.588],"l1|EST|REN|2027-01-02":["2","Victoire Rennes",0.465],"l1|MAN|OL|2027-01-03":["2","Victoire Lyon",0.465],"l1|LIL|RCS|2027-01-03":["1","Victoire Lille",0.508],"l1|PAR|HAC|2027-01-03":["1","Victoire Paris FC",0.675],"l1|RCL|PSG|2027-01-03":["2","Victoire Paris SG",0.547],"sa|CAG|GEN|2027-01-02":["1N","Cagliari ou nul",0.641],"sa|FIO|LAZ|2027-01-02":["2","Victoire Lazio",0.51],"sa|TOR|VEN|2027-01-02":["1N","Torino ou nul",0.712],"sa|ROM|FRO|2027-01-02":["1","Victoire Roma",0.606],"sa|MON|ACM|2027-01-02":["2","Victoire Milan AC",0.528],"sa|INT|SAS|2027-01-03":["1","Victoire Inter",0.735],"sa|COM|LEC|2027-01-03":["1","Victoire Côme",0.695],"sa|UDI|ATA|2027-01-03":["2","Victoire Atalanta",0.448],"sa|PAR|NAP|2027-01-03":["2","Victoire Naples",0.578],"sa|BFC|JUV|2027-01-03":["N2","Nul ou Juventus",0.666],"epl|HUL|LEE|2026-12-29":["2","Victoire Leeds",0.465],"epl|TOT|BRI|2026-12-29":["2","Victoire Brighton",0.426],"epl|EVE|MCI|2026-12-29":["2","Victoire Man City",0.457],"liga|BET|ALA|2027-01-04":["1","Victoire Betis",0.536],"epl|COV|BRE|2026-12-30":["2","Victoire Brentford",0.465],"epl|CRY|BOU|2026-12-30":["2","Victoire Bournemouth",0.465],"epl|FUL|ARS|2026-12-30":["2","Victoire Arsenal",0.619],"epl|MUN|SUN|2026-12-30":["1","Victoire Man United",0.505],"epl|NEW|NFO|2026-12-30":["1N","Newcastle ou nul",0.738],"epl|AVL|LFC|2026-12-30":["N2","Nul ou Liverpool",0.633],"epl|IPS|CFC|2026-12-30":["2","Victoire Chelsea",0.452],"epl|LEE|EVE|2027-01-01":["1","Victoire Leeds",0.535],"epl|BRI|MUN|2027-01-02":["1","Victoire Brighton",0.597],"epl|ARS|IPS|2027-01-02":["ov","Plus de 2,5 buts",0.602],"epl|BRE|CRY|2027-01-02":["1","Victoire Brentford",0.561],"epl|LFC|COV|2027-01-02":["1","Victoire Liverpool",0.561],"epl|NFO|FUL|2027-01-02":["1N","Nottm Forest ou nul",0.72],"epl|SUN|HUL|2027-01-02":["2","Victoire Hull City",0.426],"epl|BOU|AVL|2027-01-02":["1N","Bournemouth ou nul",0.67],"epl|CFC|NEW|2027-01-03":["1N","Chelsea ou nul",0.735],"epl|MCI|TOT|2027-01-03":["1","Victoire Man City",0.563]};
+  /* Données automatiques : data.json (mis à jour chaque jour par GitHub). Sinon, les données intégrées ci-dessus servent de secours. */
+  if(D&&D.LG&&Array.isArray(D.F)&&Array.isArray(D.R)&&D.FROZEN){
+    var okD=function(x){var L=D.LG[x[0]];return !!(L&&L.t[x[2]]&&L.t[x[3]])};
+    if(D.F.every(okD)&&D.R.every(okD)){LG=D.LG;F=D.F;R=D.R;FROZEN=D.FROZEN;DATA_DATE=D.updated||DATA_DATE;FROZEN_AT=D.frozenAt||FROZEN_AT;RES={};R.forEach(function(x){RES[x[0]+'|'+x[2]+'|'+x[3]+'|'+x[1]]=[x[4],x[5]]})}
+  }
+
+  /* ===== Outils ===== */
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function pc(x){return (Math.round(x*1000)/10).toFixed(1).replace('.',',')+' %'}
+  function f2(x){return (Math.round(x*100)/100).toFixed(2).replace('.',',')}
+  function pois(l,k){var p=Math.exp(-l);for(var i=1;i<=k;i++)p*=l/i;return p}
+
+  function probs(lh,la){
+    var N=10,pH=0,pD=0,pA=0,o25=0,o15=0,bt=0,t=0;
+    for(var i=0;i<N;i++)for(var j=0;j<N;j++){
+      var p=pois(lh,i)*pois(la,j);t+=p;
+      if(i>j)pH+=p;else if(i===j)pD+=p;else pA+=p;
+      if(i+j>2)o25+=p; if(i+j>1)o15+=p; if(i>0&&j>0)bt+=p;
+    }
+    return {lh:lh,la:la,pH:pH/t,pD:pD/t,pA:pA/t,o25:o25/t,o15:o15/t,bt:bt/t};
+  }
+  function markets(r,hn,an){
+    return [
+      {id:'1',n:'Victoire '+hn,p:r.pH,main:true},
+      {id:'N',n:'Match nul',p:r.pD,main:true},
+      {id:'2',n:'Victoire '+an,p:r.pA,main:true},
+      {id:'ov',n:'Plus de 2,5 buts',p:r.o25,main:true},
+      {id:'un',n:'Moins de 2,5 buts',p:1-r.o25,main:true},
+      {id:'by',n:'Les deux équipes marquent',p:r.bt,main:true},
+      {id:'bn',n:'Les deux ne marquent pas',p:1-r.bt,main:true},
+      {id:'o15',n:'Plus de 1,5 buts',p:r.o15,main:true},
+      {id:'1N',n:hn+' ou nul',p:r.pH+r.pD,main:false},
+      {id:'N2',n:'Nul ou '+an,p:r.pD+r.pA,main:false},
+      {id:'12',n:hn+' ou '+an+' (pas de nul)',p:r.pH+r.pA,main:false}
+    ];
+  }
+  function choose(ms){
+    var BASE={'1':.45,'N':.26,'2':.29,'ov':.52,'un':.48,'by':.53,'bn':.47,'o15':.76};
+    var pool=ms.filter(function(m){return m.main&&m.p>=((m.id==='1'||m.id==='2')?0.42:0.52)&&m.p<=0.74&&BASE[m.id]!==undefined});
+    pool.forEach(function(m){m.edge=m.p-BASE[m.id]});
+    pool.sort(function(a,b){return b.edge-a.edge});
+    if(pool.length&&pool[0].edge>=0.05)return {m:pool[0],why:'Le modèle voit ce marché nettement plus probable que la moyenne du championnat, avec une cote juste d\u2019au moins 1,35.'};
+    var dc=ms.filter(function(m){return !m.main&&m.id!=='12'&&m.p>=0.6&&m.p<=0.85}).sort(function(a,b){return b.p-a.p});
+    if(dc.length)return {m:dc[0],why:'Match très ouvert : aucun marché simple ne ressort, la double chance limite le risque.'};
+    return {m:ms.slice().sort(function(a,b){return b.p-a.p})[0],why:'Match très incertain, prudence.'};
+  }
+  function win(mid,h,a){
+    switch(mid){
+      case '1':return h>a; case 'N':return h===a; case '2':return a>h;
+      case 'ov':return h+a>2; case 'un':return h+a<3; case 'by':return h>0&&a>0; case 'bn':return !(h>0&&a>0);
+      case 'o15':return h+a>1; case '1N':return h>=a; case 'N2':return a>=h; case '12':return h!==a;
+    }
+    return null;
+  }
+  function conf(p){return p>=0.65?'Élevée':p>=0.55?'Moyenne':'Faible'}
+
+  /* ===== Matchs ===== */
+  var ALL=F.map(function(x,i){
+    var L=LG[x[0]],th=L.t[x[2]],ta=L.t[x[3]];
+    var d=(th[1]+4.2)/(th[2]+3)-(ta[1]+4.2)/(ta[2]+3);
+    var r=probs(Math.max(0.2,L.g*1.08*Math.exp(0.3*d)),Math.max(0.2,L.g/1.08*Math.exp(-0.3*d)));
+    if(x[4]!==null){
+      /* Mélange : 60 % de la référence du fournisseur (calcul plus riche), 40 % de notre modèle. Les buts totaux restent ceux de notre modèle. */
+      var T=r.lh+r.la,tg=[.4*r.pH+.6*x[4]/100,.4*r.pD+.6*x[5]/100,.4*r.pA+.6*x[6]/100],bq=null,bd=9;
+      for(var s=0.15;s<=0.85;s+=0.01){var q=probs(T*s,T*(1-s)),e=Math.pow(q.pH-tg[0],2)+Math.pow(q.pD-tg[1],2)+Math.pow(q.pA-tg[2],2);if(e<bd){bd=e;bq=q}}
+      r=bq;
+    }
+    var ms=markets(r,th[0],ta[0]),c=choose(ms);
+    return {i:i,lg:x[0],lgn:L.n,start:new Date(x[1]),iso:x[1],h:x[2],a:x[3],hn:th[0],an:ta[0],ref:x[4]===null?null:[x[4],x[5],x[6]],r:r,ms:ms,pick:c.m,why:c.why,
+      key:x[0]+'|'+x[2]+'|'+x[3]+'|'+x[1].slice(0,10)};
+  });
+  var lgFilter='all',sortMode='time';
+  function dkey(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+  function fmtDay(d){var s=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)}
+  function fmtTime(d){return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
+
+  function card(m){
+    var r=m.r,p=m.pick,rs=RES[m.key],fz=FROZEN[m.key],w=null;
+    if(fz){p={id:fz[0],n:fz[1],p:fz[2]};if(rs)w=win(fz[0],rs[0],rs[1])}
+    var badge=rs?(fz?'<span class="'+(w?'ok':'ko')+'">'+(w?'✓ GAGNÉ':'✗ PERDU')+'</span>':'<span class="wait">Terminé</span>'):'';
+    var h='<article class="mc" data-i="'+m.i+'"><div class="mhead"><span class="cap">'+esc(m.lgn)+' · '+fmtTime(m.start)+'</span>'+badge+'</div>';
+    h+='<div class="vs"><div class="tn">'+esc(m.hn)+'</div><div><div class="xg">'+(rs?rs[0]+' – '+rs[1]:f2(r.lh)+' : '+f2(r.la))+'</div><div class="xgl">'+(rs?'score final':'buts attendus')+'</div></div><div class="tn">'+esc(m.an)+'</div></div>';
+    h+='<div class="bar" role="img" aria-label="Probabilités 1 N 2"><div class="h" style="width:'+(r.pH*100)+'%"></div><div class="d" style="width:'+(r.pD*100)+'%"></div><div class="a" style="width:'+(r.pA*100)+'%"></div></div>';
+    h+='<div class="barlbl"><span class="h">1 : '+pc(r.pH)+'</span><span class="d">N : '+pc(r.pD)+'</span><span class="a">2 : '+pc(r.pA)+'</span></div>';
+    if(m.ref)h+='<div class="ref">Référence fournisseur : 1 '+Math.round(m.ref[0])+' % · N '+Math.round(m.ref[1])+' % · 2 '+Math.round(m.ref[2])+' %</div>';
+    h+='<div class="pick"><div class="cap">Choix du moteur · Confiance '+conf(p.p)+(fz?' · figé avant le match':'')+'</div><div class="big">'+esc(p.n)+'</div>'
+      +'<div class="meta">Proba IA <b>'+pc(p.p)+'</b> · Cote juste <b>'+f2(1/p.p)+'</b></div>'
+      +(rs?'<div class="vline '+(w===true?'good':w===false?'bad':'')+'">'+(fz?(w?'✓ Gagné : ':'✗ Perdu : ')+esc(p.n)+' avec le score '+rs[0]+' – '+rs[1]:'Marché non figé avant le match, donc non noté.')+'</div>'
+      :'<div class="row"><div class="field"><label for="o'+m.i+'">Cote du bookmaker</label><input class="oin" id="o'+m.i+'" data-i="'+m.i+'" type="number" step="0.01" min="1.01" placeholder="'+f2(1/p.p)+'"></div>'
+      +'<button class="btn ghost" data-add="'+m.i+'">Ajouter au coupon</button></div>'
+      +'<div class="vline" id="v'+m.i+'"></div>')+'</div>';
+    h+='<details class="more"><summary>Tous les marchés</summary><ul class="mk">'
+      +m.ms.slice().sort(function(a,b){return b.p-a.p}).map(function(x){return '<li><span>'+esc(x.n)+'</span><span>'+pc(x.p)+' · '+f2(1/x.p)+'</span></li>'}).join('')+'</ul></details>';
+    return h+'</article>';
+  }
+  function renderMatches(){
+    renderCal();
+    if(selDate){renderDay();return}
+    var now=Date.now();
+    var list=ALL.filter(function(m){return (lgFilter==='all'||m.lg===lgFilter)&&(m.start.getTime()+3*3600000>now||(RES[m.key]&&m.start.getTime()+48*3600000>now))});
+    var tk=dkey(new Date());
+    var groups={},order=[];
+    list.forEach(function(m){var k=dkey(m.start);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(m)});
+    order.sort(function(a,b){return groups[a][0].start-groups[b][0].start});
+    var h='';
+    if(!groups[tk])h+='<p class="empty">Aucun match aujourd\u2019hui dans ce championnat. Voici les prochains.</p>';
+    order.forEach(function(k){
+      var g=groups[k].slice();
+      g.sort(sortMode==='prob'?function(a,b){return b.pick.p-a.pick.p}:function(a,b){return a.start-b.start||a.i-b.i});
+      h+='<div class="day">'+(k===tk?'Aujourd\u2019hui · ':'')+fmtDay(g[0].start)+'</div>'+g.map(card).join('');
+    });
+    if(!order.length)h='<p class="empty">Aucun match à venir dans les données. Demande une mise à jour.</p>';
+    $('matches').innerHTML=h;
+  }
+  var selDate=null;
+  function ymd(d){var m=d.getMonth()+1,j=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(j<10?'0':'')+j}
+  function dateOfISO(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2],12)}
+  function dayLabel(s){var t=dateOfISO(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)}
+  function dayCounts(){
+    var c={};
+    ALL.forEach(function(m){var k=ymd(m.start);(c[k]=c[k]||{f:0,r:0}).f++});
+    R.forEach(function(x){(c[x[1]]=c[x[1]]||{f:0,r:0}).r++});
+    return c;
+  }
+  function renderCal(){
+    var c=dayCounts(),keys=Object.keys(c).sort(),tk=ymd(new Date());
+    $('cal').innerHTML=keys.map(function(k){
+      var d=dateOfISO(k),n=c[k];
+      var sub=n.f?n.f+' match'+(n.f>1?'s':''):n.r+' résultat'+(n.r>1?'s':'');
+      return '<button class="chip'+(k===tk?' today':'')+'" data-day="'+k+'" aria-pressed="'+(selDate===k)+'">'+d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+'<small>'+sub+'</small></button>';
+    }).join('');
+    $('today').setAttribute('aria-pressed',String(selDate===nextDay()));
+    $('pickd').value=selDate||'';
+    var sel=$('cal').querySelector('[aria-pressed="true"]');
+    if(sel)$('cal').scrollLeft=Math.max(0,sel.offsetLeft-16);
+  }
+  function renderDay(){
+    var k=selDate,h='<div class="day">'+esc(dayLabel(k))+'</div>';
+    var fx=ALL.filter(function(m){return ymd(m.start)===k&&(lgFilter==='all'||m.lg===lgFilter)}).sort(function(a,b){return a.start-b.start||a.i-b.i});
+    var fk={};ALL.forEach(function(m){fk[m.key]=1});
+    var rs=R.filter(function(x){return x[1]===k&&(lgFilter==='all'||x[0]===lgFilter)&&!fk[x[0]+'|'+x[2]+'|'+x[3]+'|'+x[1]]});
+    if(fx.length)h+=fx.map(card).join('');
+    if(rs.length)h+='<div class="day">Résultats</div>'+rs.map(function(x){var t=LG[x[0]].t;return '<div class="res"><span>'+esc(t[x[2]][0])+'</span><b>'+x[4]+' – '+x[5]+'</b><span style="text-align:left">'+esc(t[x[3]][0])+'</span></div>'}).join('');
+    if(!fx.length&&!rs.length){
+      var ks=Object.keys(dayCounts()).sort();
+      h+='<p class="empty">Aucun match ni résultat enregistré ce jour-là. Les données couvrent du '+dateOfISO(ks[0]).toLocaleDateString('fr-FR')+' au '+dateOfISO(ks[ks.length-1]).toLocaleDateString('fr-FR')+'. Pour une autre date, demande une mise à jour.</p>';
+    }
+    $('matches').innerHTML=h;
+  }
+  $('cal').addEventListener('click',function(e){var b=e.target.closest('[data-day]');if(!b)return;selDate=b.getAttribute('data-day');renderMatches()});
+  $('today').addEventListener('click',function(){selDate=nextDay();renderMatches()});
+  $('pickd').addEventListener('change',function(){selDate=this.value||nextDay();renderMatches()});
+  function nextDay(){
+    var c=dayCounts(),ks=Object.keys(c).filter(function(k){return c[k].f>0}).sort(),t=ymd(new Date());
+    for(var i=0;i<ks.length;i++)if(ks[i]>=t)return ks[i];
+    return ks.length?ks[ks.length-1]:null;
+  }
+  function stepDay(n){
+    var ks=Object.keys(dayCounts()).sort(),i=ks.indexOf(selDate);
+    if(i<0){i=0;for(var j=0;j<ks.length;j++)if(ks[j]<=selDate)i=j}
+    i=Math.min(ks.length-1,Math.max(0,i+n));selDate=ks[i];renderMatches();
+  }
+  $('prevd').addEventListener('click',function(){stepDay(-1)});
+  $('nextd').addEventListener('click',function(){stepDay(1)});
+  function renderFilters(){
+    var items=[['all','Tous']].concat(Object.keys(LG).map(function(k){return [k,LG[k].n]}));
+    $('filters').innerHTML=items.map(function(x){return '<button class="chip" data-lg="'+x[0]+'" aria-pressed="'+(lgFilter===x[0])+'">'+esc(x[1])+'</button>'}).join('');
+  }
+  $('filters').addEventListener('click',function(e){
+    var b=e.target.closest('[data-lg]');if(!b)return;lgFilter=b.getAttribute('data-lg');renderFilters();renderMatches();
+  });
+  $('sort').addEventListener('change',function(){sortMode=this.value;renderMatches()});
+  $('matches').addEventListener('input',function(e){
+    var el=e.target.closest('.oin');if(!el)return;
+    var m=ALL[+el.getAttribute('data-i')],o=parseFloat(el.value),v=$('v'+m.i);
+    if(isNaN(o)||o<=1){v.textContent='';v.className='vline';return}
+    var ev=m.pick.p*o-1;
+    if(ev>0.03){v.textContent='VALUE +'+(Math.round(ev*1000)/10).toString().replace('.',',')+' % · le marché donne '+pc(1/o)+', le modèle '+pc(m.pick.p);v.className='vline good'}
+    else{v.textContent='Pas de valeur : le marché donne '+pc(1/o)+', le modèle '+pc(m.pick.p);v.className='vline'}
+    m.userOdd=o;
+  });
+  $('matches').addEventListener('click',function(e){
+    var b=e.target.closest('[data-add]');if(!b)return;
+    var m=ALL[+b.getAttribute('data-add')];
+    addCoupon({key:m.key,match:m.hn+' – '+m.an,market:m.pick.n,mid:m.pick.id,p:m.pick.p,o:m.userOdd||null});
+    b.textContent='Ajouté';b.disabled=true;
+  });
+
+  /* ===== Résultats ===== */
+  function renderResults(){
+    var by={};R.forEach(function(x){(by[x[0]]=by[x[0]]||[]).push(x)});
+    $('results').innerHTML=Object.keys(by).map(function(k){
+      return '<div class="day">'+esc(LG[k].n)+'</div>'+by[k].map(function(x){
+        var t=LG[k].t;return '<div class="res"><span>'+esc(t[x[2]][0])+'</span><b>'+x[4]+' – '+x[5]+'</b><span style="text-align:left">'+esc(t[x[3]][0])+'</span></div>';
+      }).join('');
+    }).join('');
+  }
+
+  /* ===== Coupon et historique ===== */
+  var hDate='';
+  var KH='pawa-ai-historique-v3',KC='pawa-ai-coupon-v3',memC=[],memH=[];
+  function ld(k,mem){try{var d=JSON.parse(localStorage.getItem(k)||'null');return Array.isArray(d)?d:mem}catch(e){return mem}}
+  function sv(k,d){try{localStorage.setItem(k,JSON.stringify(d))}catch(e){}}
+  function getC(){memC=ld(KC,memC);return memC}
+  function setC(d){memC=d;sv(KC,d);renderC()}
+  function getH(){memH=ld(KH,memH);return memH}
+  function setH(d){memH=d;sv(KH,d);renderH()}
+  function addCoupon(it){var d=getC().slice();it.id=Date.now()+Math.random();d.push(it);setC(d.slice(0,20))}
+  function renderC(){
+    var d=getC();
+    $('bc').textContent=d.length;
+    $('cl').innerHTML=d.length?d.map(function(x){
+      return '<li><div><div class="m">'+esc(x.match)+'</div><div class="p">'+esc(x.market)+' · '+pc(x.p)+' · cote juste '+f2(1/x.p)+(x.o?' · cote '+f2(x.o):'')+'</div></div><button class="mini" data-del="'+x.id+'">Retirer</button></li>';
+    }).join(''):'<li style="display:block"><p class="empty">Ton coupon est vide. Ajoute le marché recommandé d\u2019un match.</p></li>';
+    if(d.length){
+      var pr=d.reduce(function(a,x){return a*x.p},1);
+      var co=d.every(function(x){return x.o})?d.reduce(function(a,x){return a*x.o},1):null;
+      $('cs').innerHTML='Probabilité que tout passe : <b>'+pc(pr)+'</b> · Cote combinée juste : <b>'+f2(1/pr)+'</b>'+(co?' · Cote combinée : <b>'+f2(co)+'</b>':'')
+        +(d.length>=3?'<br><span class="warn">Plus il y a de sélections, plus la probabilité de tout gagner baisse vite.</span>':'');
+    }else $('cs').innerHTML='';
+    $('cvalid').hidden=!d.length;
+  }
+  $('cl').addEventListener('click',function(e){
+    var b=e.target.closest('[data-del]');if(!b)return;
+    setC(getC().filter(function(x){return String(x.id)!==b.getAttribute('data-del')}));
+  });
+  $('cvalid').addEventListener('click',function(){
+    var d=getC();if(!d.length)return;
+    var pr=d.reduce(function(a,x){return a*x.p},1);
+    var h=getH().slice();
+    h.unshift({id:Date.now(),date:new Date().toLocaleDateString('fr-FR'),p:pr,res:null,items:d.map(function(x){return {key:x.key||null,mid:x.mid,t:x.match+' : '+x.market}})});
+    setH(h.slice(0,40));setC([]);
+  });
+  function grade(it){
+    if(!it.key)return null;var r=RES[it.key];if(!r)return null;return win(it.mid,r[0],r[1]);
+  }
+  function status(x){
+    if(x.res)return x.res;
+    var g=x.items.map(grade);
+    if(g.indexOf(false)>-1)return 'ko';
+    if(g.every(function(v){return v===true}))return 'ok';
+    return null;
+  }
+  function renderH(){
+    var d=getH(),ok=0,ko=0;
+    d.forEach(function(x){var s=status(x);if(s==='ok')ok++;else if(s==='ko')ko++});
+    var done=ok+ko;
+    $('stats').innerHTML=d.length?('<span><b>'+d.length+'</b>coupons</span><span><b>'+ok+'</b>gagnés</span><span><b>'+ko+'</b>perdus</span>'+(done?'<span><b>'+Math.round(ok/done*100)+' %</b>réussite</span>':'')):'';
+    var dl=hDate?d.filter(function(x){return x.date===hDate}):d,lastD='';
+    $('hist').innerHTML=dl.length?dl.map(function(x){
+      var s=status(x);
+      var head=(x.date!==lastD)?'<li class="dh">'+esc(x.date)+'</li>':'';lastD=x.date;
+      var st=s==='ok'?'<span class="ok">Gagné</span>':s==='ko'?'<span class="ko">Perdu</span>':'<span><span class="wait">En attente</span> <button class="mini" data-id="'+x.id+'" data-r="ok">Gagné</button> <button class="mini" data-id="'+x.id+'" data-r="ko">Perdu</button></span>';
+      var lines=x.items.map(function(it){var g=grade(it);return (g===true?'✓ ':g===false?'✗ ':'· ')+esc(it.t)}).join('<br>');
+      return head+'<li><div><div class="m">Coupon de '+x.items.length+' sélection'+(x.items.length>1?'s':'')+'</div><div class="p">'+esc(x.date)+' · proba combinée '+pc(x.p)+'</div><div class="p">'+lines+'</div></div>'+st+'</li>';
+    }).join(''):'<li style="display:block"><p class="empty">Aucun coupon enregistré pour l\u2019instant.</p></li>';
+    $('clear').hidden=!d.length;
+  }
+  $('hist').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-id]');if(!b)return;
+    var d=getH().slice();d.forEach(function(x){if(String(x.id)===b.getAttribute('data-id'))x.res=b.getAttribute('data-r')});setH(d);
+  });
+  var armed=false;
+  $('clear').addEventListener('click',function(){
+    if(!armed){armed=true;this.textContent='Confirmer : tout effacer';return}
+    armed=false;this.textContent="Vider l'historique";setH([]);
+  });
+  $('gocoupon').addEventListener('click',function(){$('coupon').scrollIntoView({behavior:'smooth',block:'start'})});
+
+  /* ===== Bilan du moteur ===== */
+  function renderBilan(){
+    var keys=Object.keys(FROZEN),ok=0,ko=0,rows=[];
+    keys.forEach(function(k){
+      var r=RES[k];if(!r)return;
+      var w=win(FROZEN[k][0],r[0],r[1]);
+      if(w)ok++;else ko++;
+      rows.push({k:k,w:w,r:r});
+    });
+    var done=ok+ko,wait=keys.length-done,fd=new Date(FROZEN_AT);
+    $('bstats').innerHTML='<span><b>'+keys.length+'</b>pronostics figés</span><span><b>'+done+'</b>notés</span><span><b>'+ok+'</b>gagnés</span><span><b>'+ko+'</b>perdus</span>'+(done?'<span><b>'+Math.round(ok/done*100)+' %</b>réussite</span>':'');
+    rows.sort(function(a,b){var x=a.k.split('|')[3],y=b.k.split('|')[3];return x<y?1:x>y?-1:0});
+    $('blist').innerHTML=rows.length?rows.slice(0,40).map(function(x){
+      var p=x.k.split('|'),t=LG[p[0]].t;
+      return '<li><div><div class="m">'+esc(t[p[1]][0])+' '+x.r[0]+' – '+x.r[1]+' '+esc(t[p[2]][0])+'</div><div class="p">'+esc(LG[p[0]].n)+' · '+esc(FROZEN[x.k][1])+' ('+pc(FROZEN[x.k][2])+')</div></div><span class="'+(x.w?'ok':'ko')+'">'+(x.w?'Gagné':'Perdu')+'</span></li>';
+    }).join(''):'<li style="display:block"><p class="empty">Aucun pronostic noté pour l\u2019instant. '+wait+' marchés recommandés, figés le '+fd.toLocaleDateString('fr-FR')+' à '+fmtTime(fd)+', attendent leur match.</p></li>';
+  }
+
+  /* ===== Analyse manuelle ===== */
+  function num(id,def,min,max){var v=parseFloat($(id).value);if(isNaN(v))v=def;return Math.min(max,Math.max(min,v))}
+  var manualLast=null;
+  $('calc').addEventListener('click',function(){
+    var hn=($('hn').value||'Domicile').trim(),an=($('an').value||'Extérieur').trim();
+    var lg=num('lg',1.35,0.5,3),ha=parseFloat($('ha').value),fw=parseFloat($('fw').value);
+    var hgf=num('hgf',1.4,0,6),hga=num('hga',1.3,0,6),agf=num('agf',1.3,0,6),aga=num('aga',1.4,0,6),hf=num('hf',7.5,0,15),af=num('af',7.5,0,15);
+    var lh=Math.max(0.15,(hgf*aga/lg)*ha*(1+((hf-7.5)/7.5)*fw));
+    var la=Math.max(0.15,(agf*hga/lg)/Math.sqrt(ha)*(1+((af-7.5)/7.5)*fw));
+    var r=probs(lh,la),ms=markets(r,hn,an),c=choose(ms),p=c.m;
+    manualLast={match:hn+' – '+an,market:p.n,mid:p.id,p:p.p,o:null,key:null};
+    $('manual').innerHTML='<div class="pick"><div class="cap">Choix du moteur · Confiance '+conf(p.p)+'</div><div class="big">'+esc(p.n)+'</div><div class="meta">Proba IA <b>'+pc(p.p)+'</b> · Cote juste <b>'+f2(1/p.p)+'</b> · buts attendus '+f2(lh)+' : '+f2(la)+'</div><p class="hint">'+esc(c.why)+'</p><button class="btn ghost full" id="madd">Ajouter au coupon</button></div>';
+    $('madd').addEventListener('click',function(){addCoupon(JSON.parse(JSON.stringify(manualLast)));this.textContent='Ajouté';this.disabled=true});
+  });
+
+  /* ===== Démarrage ===== */
+  var dd=new Date(DATA_DATE);
+  $('fresh').textContent='MIS À JOUR LE '+dd.toLocaleDateString('fr-FR')+' À '+fmtTime(dd)+' · '+ALL.length+' MATCHS AU TOTAL · '+Object.keys(LG).length+' COMPÉTITIONS';
+  var age=(Date.now()-dd.getTime())/3600000;
+  if(age>36){$('stale').hidden=false;$('stale').textContent='Les données n\u2019ont pas été actualisées depuis '+Math.floor(age/24)+' jour(s). La mise à jour automatique est peut-être en panne.'}
+  $('hdate').addEventListener('change',function(){
+    var v=this.value;
+    if(!v){hDate='';renderH();return}
+    var p=v.split('-');hDate=new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR');renderH();
+  });
+  $('hall').addEventListener('click',function(){hDate='';$('hdate').value='';renderH()});
+  selDate=nextDay();renderFilters();renderMatches();renderResults();renderC();renderH();renderBilan();
+ }
+ var go=function(D){start(D)};
+ try{fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(go)}catch(e){go(null)}
+})();
+</script>
